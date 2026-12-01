@@ -1,1 +1,2 @@
 /etc/qdb/qdb_rest.yaml
+/etc/logrotate.d/qdb_rest

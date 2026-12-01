@@ -12,9 +12,6 @@ if [ -f $OLD_UNIT ] && grep -q -- '--config-file' $OLD_UNIT; then
     rm -f $OLD_UNIT
 fi
 
-# qdb_rest logs to stdout and writes no log file.
-rm -f /etc/logrotate.d/qdb_rest
-
 if [ -f $OLD_CONF ]; then
     cat <<NOTICE
 qdb-rest: $OLD_CONF is no longer read.
