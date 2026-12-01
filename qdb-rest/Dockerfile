@@ -1,4 +1,6 @@
-FROM solita/ubuntu-systemd
+# The package needs systemd 239 or later for the unit's system call filter,
+# and Debian 12 ships systemd 252.
+FROM jrei/systemd-debian:12
 
 COPY qdb-rest*.deb .
 RUN apt-get update \
