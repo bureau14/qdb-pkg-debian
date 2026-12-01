@@ -1,6 +1,7 @@
-# The package needs systemd 239 or later for the unit's system call filter.
-# systemd ignores a sandbox line it does not know with a warning, and only
-# 245 or later knows every line of the unit. Debian 12 ships systemd 252.
+# control/control.in depends on systemd 239 or later, because the unit's
+# system call filter needs it. Releases with systemd 239 to 244 run the unit
+# and skip, with a warning, the sandbox lines they do not know. Debian 12
+# ships systemd 252, which knows every line.
 FROM jrei/systemd-debian:12
 
 COPY qdb-rest*.deb .
