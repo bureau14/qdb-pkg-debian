@@ -4,7 +4,9 @@ set -eu
 
 USER="qdb"
 GROUP="$USER"
-HOME="/var/lib/qdb_rest"
+# qdb-server and the qdb-rest rpm of qdb-pkg-rpm give the qdb user the same
+# home, so the user has one home whichever package creates it.
+HOME="/var/lib/qdb"
 
 # If we use NIS then errors should be tolerated.
 if which ypwhich >/dev/null 2>&1 && ypwhich >/dev/null 2>&1

@@ -12,9 +12,6 @@ if [ -f $OLD_UNIT ] && grep -q -- '--config-file' $OLD_UNIT; then
     rm -f $OLD_UNIT
 fi
 
-# qdb_rest logs to stdout and writes no log file.
-rm -f /etc/logrotate.d/qdb_rest
-
 if [ -f $OLD_CONF ]; then
     cat <<NOTICE
 qdb-rest: $OLD_CONF is no longer read.
@@ -25,6 +22,13 @@ qdb-rest: $OLD_CONF and the certificate files in /etc/qdb are left in place.
 NOTICE
 fi
 
+# The unit cannot start while /var/log/qdb is missing. The package has no
+# debhelper, so this line creates the directory and the log file at
+# install, before the first start.
+#
+# Without systemd, as in an image build or a chroot, these lines ignore
+# their failures, and a container that boots systemd applies the entry.
+systemd-tmpfiles --create qdb-rest.conf 2>&1 || true
 systemctl daemon-reload 2>&1 || true
 systemctl -q enable qdb_rest.service 2>&1 || true
 systemctl start qdb_rest.service 2>&1 || true
