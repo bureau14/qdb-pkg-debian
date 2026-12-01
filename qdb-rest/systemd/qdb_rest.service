@@ -17,6 +17,13 @@ NoNewPrivileges=yes
 # A listener on a port below 1024 needs a drop-in that adds
 # CAP_NET_BIND_SERVICE to this set and to AmbientCapabilities.
 CapabilityBoundingSet=
+# The whole filesystem is read-only to the server, except the cache
+# directory below.
+ProtectSystem=strict
+ProtectHome=yes
+# systemd creates /var/cache/qdb_rest owned by qdb. Setting
+# duckdb.spill_directory to that path enables spilling.
+CacheDirectory=qdb_rest
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes
