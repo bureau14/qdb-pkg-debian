@@ -1,5 +1,6 @@
-# The package needs systemd 239 or later for the unit's system call filter,
-# and Debian 12 ships systemd 252.
+# The package needs systemd 239 or later for the unit's system call filter.
+# systemd ignores a sandbox line it does not know with a warning, and only
+# 245 or later knows every line of the unit. Debian 12 ships systemd 252.
 FROM jrei/systemd-debian:12
 
 COPY qdb-rest*.deb .
