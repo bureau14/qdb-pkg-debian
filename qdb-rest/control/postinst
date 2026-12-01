@@ -22,8 +22,9 @@ qdb-rest: $OLD_CONF and the certificate files in /etc/qdb are left in place.
 NOTICE
 fi
 
-# The package has no debhelper, so this line applies the tmpfiles entry
-# before the first start, which fails while /var/log/qdb is missing.
+# The unit applies the tmpfiles entry at each start. The package has no
+# debhelper, so this line applies it at install, and the log directory and
+# file exist even when the service does not start here.
 #
 # Without systemd, as in an image build or a chroot, these lines ignore
 # their failures, and a container that boots systemd applies the entry.
