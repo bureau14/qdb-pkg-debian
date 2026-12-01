@@ -24,6 +24,9 @@ PACKAGE_VERSION=$(../common/get_version.sh)
 
     mkdir -p usr/lib/systemd/system/
     cp ../systemd/qdb_rest.service usr/lib/systemd/system/
+
+    mkdir -p usr/lib/tmpfiles.d/
+    cp ../tmpfiles.d/qdb-rest.conf usr/lib/tmpfiles.d/
 )
 
 ../common/pack.sh $PACKAGE_TARBALL $PACKAGE_VERSION

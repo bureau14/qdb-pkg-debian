@@ -25,6 +25,11 @@ qdb-rest: $OLD_CONF and the certificate files in /etc/qdb are left in place.
 NOTICE
 fi
 
+# The package has no debhelper, so until the next boot the log directory
+# exists only after this line, and the service fails to start without it.
+# A container image build or a chroot runs without systemd, so this line and
+# the systemctl lines below drop their errors.
+systemd-tmpfiles --create qdb-rest.conf 2>&1 || true
 systemctl daemon-reload 2>&1 || true
 systemctl -q enable qdb_rest.service 2>&1 || true
 systemctl start qdb_rest.service 2>&1 || true
