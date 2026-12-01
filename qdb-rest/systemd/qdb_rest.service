@@ -20,8 +20,9 @@ NoNewPrivileges=yes
 # A listener on a port below 1024 needs a drop-in that adds
 # CAP_NET_BIND_SERVICE to this set and to AmbientCapabilities.
 CapabilityBoundingSet=
-# The whole filesystem is read-only to the server, except the cache
-# directory below.
+# The cache directory below is the only persistent path the server can
+# write. PrivateTmp= also gives it a /tmp and a /var/tmp that systemd
+# discards at each stop.
 ProtectSystem=strict
 ProtectHome=yes
 # systemd creates /var/cache/qdb_rest owned by qdb. Setting
