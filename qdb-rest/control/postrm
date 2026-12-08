@@ -15,4 +15,5 @@ fi
 
 if [ "$1" != "upgrade" ]; then
     systemctl daemon-reload 2>&1 || true
+    systemctl try-restart logrotate.timer 2>&1 || true
 fi

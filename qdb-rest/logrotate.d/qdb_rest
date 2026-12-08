@@ -1,7 +1,9 @@
 /var/log/qdb/qdb_rest.log {
         su qdb qdb
         daily
+        maxsize 512M
         missingok
+        notifempty
         rotate 10
         compress
         copytruncate
