@@ -43,6 +43,9 @@ chown -R $USER:$GROUP $SHARE_PATH
 # configuration dir
 mkdir -p $ETC_PATH
 
+# dpkg can call postinst with abort-upgrade even when qdbd.conf is missing.
+# Restrict setup to configure to avoid prompting during rollback.
+# Upgrades also run configure, so preserve any existing qdbd.conf.
 initial_setup=false
 if [[ $1 == configure && ! -e $ETC_PATH/qdbd.conf ]]; then
     initial_setup=true
