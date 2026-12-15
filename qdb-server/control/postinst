@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -e
+
 . /usr/share/debconf/confmodule
 
 USER="qdb"
@@ -9,14 +11,30 @@ SHARE_PATH=/usr/share/qdb
 DB_PATH=/var/lib/qdb
 LOG_PATH=/var/log/qdb
 
-# Database
-mkdir -p $DB_PATH
-chown $USER:$GROUP $DB_PATH
+PATHS_OVERRIDE=/etc/systemd/system/qdbd.service.d/paths.conf
+LOGROTATE_CONFIG=/etc/logrotate.d/qdbd
 
-# Log
-mkdir -p $LOG_PATH
-touch $LOG_PATH/qdbd.log
-chown -R $USER:$GROUP $LOG_PATH
+prepare_directory() {
+    local directory=$1
+
+    local resolved_directory
+    resolved_directory=$(realpath -m "$directory")
+    case "$resolved_directory/" in
+        /home/*|/root/*|/run/user/*|/tmp/*|/var/tmp/*)
+            printf 'qdb-server: directory is hidden by the systemd service sandbox: %s\n' "$directory" >&2
+            return 1
+            ;;
+    esac
+
+    if [[ ! -d $directory ]]; then
+        install -d -m 0755 -o "$USER" -g "$GROUP" "$directory"
+    fi
+    if ! runuser -u "$USER" test -w "$directory" ||
+       ! runuser -u "$USER" test -x "$directory"; then
+        printf 'qdb-server: %s must have write and execute permissions to %s\n' "$USER" "$directory" >&2
+        return 1
+    fi
+}
 
 # share
 mkdir -p $SHARE_PATH
@@ -25,8 +43,14 @@ chown -R $USER:$GROUP $SHARE_PATH
 # configuration dir
 mkdir -p $ETC_PATH
 
-db_input high qdb-server/security
-db_go
+db_input high qdb-server/security || true
+initial_setup=false
+if [[ $1 == configure && -z $2 && ! -e $ETC_PATH/qdbd.conf ]]; then
+    initial_setup=true
+    db_input low qdb-server/data-directory || true
+    db_input low qdb-server/log-directory || true
+fi
+db_go || true
 
 db_get qdb-server/security
 
@@ -68,20 +92,44 @@ then
     chown $USER:$GROUP $ETC_PATH/qdb_rest_private.key
 fi
 
-if [ ! -f $ETC_PATH/qdbd.conf ]
-then
-    # Config
-    echo "Generating default configuration.."
-    GEN_CONF_OPTS="--log-directory=$LOG_PATH --storage-engine=rocksdb --rocksdb-root=$DB_PATH"
-    if [[ "${SECURITY_ENABLED}" == "true" ]]
-    then
-        GEN_CONF_OPTS="${GEN_CONF_OPTS} --security=true --cluster-private-file=$ETC_PATH/cluster_private.key --user-list=$ETC_PATH/users.conf"
-    else
-        GEN_CONF_OPTS="${GEN_CONF_OPTS} --security=false"
-    fi
-    qdbd --gen-config ${GEN_CONF_OPTS}  > $ETC_PATH/qdbd.conf
+if [[ $initial_setup == true ]]; then
+    db_get qdb-server/data-directory
+    DB_PATH=$RET
+    db_get qdb-server/log-directory
+    LOG_PATH=$RET
 
-    chown $USER:$GROUP $ETC_PATH/qdbd.conf
+    echo "Preparing database directory $DB_PATH"
+    prepare_directory "$DB_PATH"
+
+    echo "Preparing log directory $LOG_PATH"
+    prepare_directory "$LOG_PATH"
+
+    options=(--storage-engine=rocksdb "--rocksdb-root=$DB_PATH" "--log-directory=$LOG_PATH"
+             "--security=${SECURITY_ENABLED:-false}")
+    if [[ $SECURITY_ENABLED == true ]]; then
+        options+=("--cluster-private-file=$ETC_PATH/cluster_private.key"
+                  "--user-list=$ETC_PATH/users.conf")
+    fi
+
+    if [[ $DB_PATH != /var/lib/qdb || $LOG_PATH != /var/log/qdb ]]; then
+        echo "Writing systemd path override $PATHS_OVERRIDE"
+        mkdir -p "${PATHS_OVERRIDE%/*}"
+        printf '[Service]\nReadWritePaths=%s %s\n' "$DB_PATH" "$LOG_PATH" \
+            > "$PATHS_OVERRIDE"
+    fi
+
+    if [[ -d ${LOGROTATE_CONFIG%/*} ]]; then
+        echo "Writing logrotate configuration $LOGROTATE_CONFIG"
+        logrotate_template=$(cat "$SHARE_PATH/logrotate.d/qdbd")
+        printf '%s\n' "${logrotate_template//\/var\/log\/qdb\//"$LOG_PATH/"}" \
+            > "$LOGROTATE_CONFIG"
+    fi
+
+    echo "Generating $ETC_PATH/qdbd.conf"
+    qdbd --gen-config "${options[@]}" > "$ETC_PATH/qdbd.conf"
+    chown "$USER:$GROUP" "$ETC_PATH/qdbd.conf"
+else
+    echo "Skipping initial path setup"
 fi
 
 if [ ! -f $ETC_PATH/qdbd.env ]
@@ -93,13 +141,6 @@ fi
 
 echo "Setting system control variables"
 sysctl -e -q -p /etc/sysctl.d/99-quasardb.conf 2>&1 || true
-
-LOGROTATE_PATH="/etc/logrotate.d"
-if [[ -d ${LOGROTATE_PATH} ]]
-then
-    echo "Setting up logrotate template for qdbd logs"
-    cp -f /usr/share/qdb/logrotate.d/qdbd /etc/logrotate.d/qdbd
-fi
 
 echo "Setting up systemd"
 mkdir -p /usr/lib/systemd/system
