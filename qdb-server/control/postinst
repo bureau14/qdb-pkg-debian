@@ -43,10 +43,20 @@ chown -R $USER:$GROUP $SHARE_PATH
 # configuration dir
 mkdir -p $ETC_PATH
 
-db_input high qdb-server/security || true
 initial_setup=false
-if [[ $1 == configure && -z $2 && ! -e $ETC_PATH/qdbd.conf ]]; then
+if [[ $1 == configure && ! -e $ETC_PATH/qdbd.conf ]]; then
     initial_setup=true
+    # postrm removes qdbd.conf on removal, but dpkg remembers the version
+    # and debconf can still mark the previous answers as seen.
+    if [[ -n $2 ]]; then
+        db_fset qdb-server/security seen false
+        db_fset qdb-server/data-directory seen false
+        db_fset qdb-server/log-directory seen false
+    fi
+fi
+
+db_input high qdb-server/security || true
+if [[ $initial_setup == true ]]; then
     db_input high qdb-server/data-directory || true
     db_input high qdb-server/log-directory || true
 fi
