@@ -29,8 +29,8 @@ prepare_directory() {
     if [[ ! -d $directory ]]; then
         install -d -m 0755 -o "$USER" -g "$GROUP" "$directory"
     fi
-    if ! runuser -u "$USER" test -w "$directory" ||
-       ! runuser -u "$USER" test -x "$directory"; then
+    if ! runuser -u "$USER" -- test -w "$directory" ||
+       ! runuser -u "$USER" -- test -x "$directory"; then
         printf 'qdb-server: %s must have write and execute permissions to %s\n' "$USER" "$directory" >&2
         return 1
     fi
@@ -47,8 +47,8 @@ db_input high qdb-server/security || true
 initial_setup=false
 if [[ $1 == configure && -z $2 && ! -e $ETC_PATH/qdbd.conf ]]; then
     initial_setup=true
-    db_input low qdb-server/data-directory || true
-    db_input low qdb-server/log-directory || true
+    db_input high qdb-server/data-directory || true
+    db_input high qdb-server/log-directory || true
 fi
 db_go || true
 
@@ -94,9 +94,9 @@ fi
 
 if [[ $initial_setup == true ]]; then
     db_get qdb-server/data-directory
-    DB_PATH=$RET
+    DB_PATH=${RET:-$DB_PATH}
     db_get qdb-server/log-directory
-    LOG_PATH=$RET
+    LOG_PATH=${RET:-$LOG_PATH}
 
     echo "Preparing database directory $DB_PATH"
     prepare_directory "$DB_PATH"
