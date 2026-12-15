@@ -53,19 +53,16 @@ if [[ $1 == configure && ! -e $ETC_PATH/qdbd.conf ]]; then
         db_fset qdb-server/data-directory seen false
         db_fset qdb-server/log-directory seen false
     fi
-fi
 
-db_input high qdb-server/security || true
-if [[ $initial_setup == true ]]; then
+    db_input high qdb-server/security || true
     db_input high qdb-server/data-directory || true
     db_input high qdb-server/log-directory || true
+    db_go || true
+
+    db_get qdb-server/security
+    SECURITY_ENABLED=${RET}
+    echo "security enabled = ${SECURITY_ENABLED}"
 fi
-db_go || true
-
-db_get qdb-server/security
-
-SECURITY_ENABLED=${RET}
-echo "security enabled = ${SECURITY_ENABLED}"
 
 if [ ! -f $SHARE_PATH/cluster_public.key ]
 then
