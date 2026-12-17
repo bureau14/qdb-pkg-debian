@@ -25,14 +25,6 @@ chown -R $USER:$GROUP $SHARE_PATH
 # configuration dir
 mkdir -p $ETC_PATH
 
-db_input high qdb-server/security
-db_go
-
-db_get qdb-server/security
-
-SECURITY_ENABLED=${RET}
-echo "security enabled = ${SECURITY_ENABLED}"
-
 if [ ! -f $SHARE_PATH/cluster_public.key ]
 then
     echo "Performing new install, initializing cluster keys"
@@ -68,8 +60,21 @@ then
     chown $USER:$GROUP $ETC_PATH/qdb_rest_private.key
 fi
 
-if [ ! -f $ETC_PATH/qdbd.conf ]
+# dpkg also invokes postinst during rollback. Prompt only when configure
+# needs to generate qdbd.conf, preserving existing configurations on upgrade.
+if [[ $1 == configure && ! -e $ETC_PATH/qdbd.conf ]]
 then
+    # Removal deletes qdbd.conf but debconf can remember the previous answer.
+    if [[ -n $2 ]]; then
+        db_fset qdb-server/security seen false
+    fi
+
+    db_input high qdb-server/security
+    db_go
+    db_get qdb-server/security
+    SECURITY_ENABLED=${RET}
+    echo "security enabled = ${SECURITY_ENABLED}"
+
     # Config
     echo "Generating default configuration.."
     GEN_CONF_OPTS="--log-directory=$LOG_PATH --storage-engine=rocksdb --rocksdb-root=$DB_PATH"
@@ -95,7 +100,7 @@ echo "Setting system control variables"
 sysctl -e -q -p /etc/sysctl.d/99-quasardb.conf 2>&1 || true
 
 LOGROTATE_PATH="/etc/logrotate.d"
-if [[ -d ${LOGROTATE_PATH} ]]
+if [[ $1 == configure && -d ${LOGROTATE_PATH} && ! -e $LOGROTATE_PATH/qdbd ]]
 then
     echo "Setting up logrotate template for qdbd logs"
     cp -f /usr/share/qdb/logrotate.d/qdbd /etc/logrotate.d/qdbd

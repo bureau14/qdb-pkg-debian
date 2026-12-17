@@ -20,8 +20,9 @@ RUN chmod 777 /etc/qdb/qdbd.conf
 RUN chmod 777 /fix-config.sh
 
 
+# The + lets the test setup write qdbd.conf before the daemon enters its sandbox.
 RUN cat /usr/lib/systemd/system/qdbd.service \
-    | sed '/\[Service\]/a ExecStartPre=/fix-config.sh' \
+    | sed '/\[Service\]/a ExecStartPre=+/fix-config.sh' \
     | grep -v 'User=' \
     | grep -v 'Group=' \
     > /usr/lib/systemd/system/qdbd.service.new \
