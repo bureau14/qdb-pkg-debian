@@ -11,17 +11,3 @@ Description: Enable security?
  If this is a production install, we recommend to enable security. If
  you are installing QuasarDB for evaluation and/or development purposes,
  we recommend to disable it.
-
-Template: qdb-server/data-directory
-Type: string
-Default: /var/lib/qdb
-Description: QuasarDB database directory:
- Choose the absolute path where QuasarDB will store RocksDB data.
- If the directory exists, the qdb user must be able to write to it.
-
-Template: qdb-server/log-directory
-Type: string
-Default: /var/log/qdb
-Description: QuasarDB log directory:
- Choose the absolute path where QuasarDB will write its logs.
- If the directory exists, the qdb user must be able to write to it.
