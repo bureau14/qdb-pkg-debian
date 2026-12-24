@@ -30,5 +30,6 @@ fi
 # their failures, and a container that boots systemd applies the entry.
 systemd-tmpfiles --create qdb-rest.conf 2>&1 || true
 systemctl daemon-reload 2>&1 || true
+systemctl try-restart logrotate.timer 2>&1 || true
 systemctl -q enable qdb_rest.service 2>&1 || true
 systemctl start qdb_rest.service 2>&1 || true

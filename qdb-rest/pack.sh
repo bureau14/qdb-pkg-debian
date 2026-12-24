@@ -24,6 +24,8 @@ PACKAGE_VERSION=$(../common/get_version.sh)
 
     mkdir -p usr/lib/systemd/system/
     cp ../systemd/qdb_rest.service usr/lib/systemd/system/
+    mkdir -p usr/lib/systemd/system/logrotate.timer.d/
+    cp ../systemd/logrotate.timer.d/interval.conf usr/lib/systemd/system/logrotate.timer.d/
 
     mkdir -p etc/logrotate.d/
     cp ../logrotate.d/qdb_rest etc/logrotate.d/
